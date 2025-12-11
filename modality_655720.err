@@ -1,0 +1,4 @@
+  File "/home/acarbol1/scratchenalisn1/acarbol1/MATS_application/SAE_workflow/base_sae.py", line 30
+    def __init__(self, d_model:
+                ^
+SyntaxError: '(' was never closed

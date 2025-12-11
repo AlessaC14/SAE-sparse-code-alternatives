@@ -25,27 +25,55 @@ path_to_params = hf_hub_download(
 params = np.load(path_to_params)
 pt_params = {k: torch.from_numpy(v).cuda().to(dtype=torch.float16 ) for k, v in params.items()}
 
-####### Define SAE Class#########
-class JumpReLUSAE(nn.module):
-    def __init__(self, d_model, d_sae):
-        super().__init__()
+#######  SAE Class#########
+class JumpReLUSAE(nn.Module):
+    def __init__(self, d_model):
+        #define all parameters in npz
+    
         self.W_enc = nn.Parameter(torch.zeros(d_model, d_sae))
+        self.b_dec = nn.paramter(torch.zeros(d_sae, d_model))
         self.W_dec = nn.paramter(torch.zeros(d_sae, d_model))
-        self.threshold = nn.Parameter(torch.zeros(d_sae))
         self.b_dec = nn.Parameter(torch.zeros(d_model))
+        self.threshold = nn.Parameter(torch.zeros(d_sae))
+
+        
+       
 
     def encode(self, input_acts):
         pre_acts = input_acts @self.W_enc + self.b_enc
         mask = (pre_acts > self.threshold)
         acts = mask * torch.nn.functional.relu(pre_acts)
-        return pre_acts
+        return acts
     
+    def decode(self, acts):
+        #simply the linear reconstruction
+        return acts @ self.W_enc + self.b_dec
+     
     def forward(self, acts):
         act = self.encode(acts)
         recon = self.decode(acts)
         return recon
-    
-    sae = JumpReLUSAE(params['W_enc'].shape[0], params['W_enc'].shape[1])
-    sae.load_state_dict(pt_params)
+
+#Flags for debugging
+DEBUG_MODE = True
+if DEBUG_MODE:
+    print("running in debug mode")
+    activations = activations[:10] #just a sklice
+    opt_steps = 50
+
+    device = "cuda" if torch.cuda.is_available()
+else:
+    opt_steps = 1000
+    device = "cuda"
+
+
+
+#initialize and load model    
+sae = JumpReLUSAE(params['W_enc'].shape[0], params['W_enc'].shape[1])
+sae.load_state_dict(pt_params)
+
+sae = JumpReLUSAE(d_model, d_sae )
+sae.load_state_dict(pt_params)
+
 
 
