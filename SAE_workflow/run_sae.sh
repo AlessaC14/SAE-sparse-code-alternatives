@@ -1,9 +1,9 @@
 #!/bin/bash
-#SBATCH --job-name=modality
+#SBATCH --job-name=SAE
 #SBATCH --time=2:00:00
 #SBATCH --mem=100G
-#SBATCH --output=modality_%j.out
-#SBATCH --error=modality_%j.err
+#SBATCH --output=SAE_%j.out
+#SBATCH --error=SAE_%j.err
 #SBATCH --partition=h100
 #SBATCH --gres=gpu:h100:1
 #SBATCH --cpus-per-task=4
