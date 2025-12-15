@@ -10,7 +10,7 @@
 
 # Load Conda Environment
 eval "$(conda shell.bash hook)"
-conda activate mechanistic_int  # Replace with your environment
+conda activate mechanistic_int  
 
 # Create logs directory
 mkdir -p logs
