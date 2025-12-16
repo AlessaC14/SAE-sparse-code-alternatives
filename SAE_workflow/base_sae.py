@@ -165,5 +165,63 @@ for iteration in range(k):
 D_support = D[support, :].T #shape (d_model, len(support))
 #least squares: minimize ||A @ coeffs - x||^2
 # Solution: coeffs = (A^T A)^{-1} A^T x = lstsq(A, x)
-coeffs = torch.linalg.lstsq
+coeffs = torch.linalg.lstsq(D_support, x.unsqueeze(1)).solution
+coeffs = coeffs[:len(support), 0] #shape (len(support))
+
+#3) update residual
+reconstruction = D_support @coeffs #shape: (d_model)
+residual = x - reconstruction
+
+#build full sparse vector
+z = torch.zeros(d_sae, device=x.device, dtype = x.dtype)
+for i, idx in enumerate(support):
+    z[idx] = coeffs[i]
+
+return z, support, residual.norm().item()
+
+#### Gradient Descent ####
+def gradient_descent_code(x, sae, num_steps = 500, lr= 0.01, l1_coeff=10.0, 
+                          init="encoder", random_seed=None):
+    """
+    Args: 
+    x: target activation, shape(d_model)
+    sae: the trained sae
+    num_steps: optimization iterations
+    lr: learning rate
+    l1_coeff: weight on L1 sparsity penalty
+    init: how to initialize z
+    random_seed: reproducible ranndom initialization
+
+    Returns:
+    z: optimized sparse code, shape(d_sae),
+    history: dict with loss curves for debugging
+
+
+    """
+    x = x.detach() #don't backprop into x
+    d_sae = sae.W_dec.shape[0]
+
+    #initialize z
+    if init == "encoder":
+        #warm start from what the encoder gives us
+        with torch.no_grad():
+            z_init = sae.encode(x).clone()
+        elif init == "zero":
+            z_init = torch.zeros(d_sae, device = x.device, dtype= x.dtype)
+        elif init:
+            if random_seed is not None:
+                torch.manual_seed(random_seed)
+            #small positive random value
+            z_init = torch.rand(d_sae, device=x.device, dtype=x.dtype) * 0.1
+
+        else: 
+            raise ValueError(f"Unknown init{init}")
+        
+        #Make z a learnable parameter
+
+
+        
+
+                     
+
 
